@@ -1,0 +1,464 @@
+```html
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مُعِين - مساعد حفظ السور المتوسطة</title>
+    <!-- تضمين مكتبة Tailwind CSS للتصميم العصري والتجاوب الكامل -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- تضمين خطوط جوجل لجمالية النصوص العربية -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Tajawal:wght@300;400;500;700;800&display=swap" rel="stylesheet">
+    <!-- أيقونات FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        body {
+            font-family: 'Tajawal', sans-serif;
+        }
+        .quran-font {
+            font-family: 'Amiri', serif;
+        }
+        /* تأثيرات حركة سلسة */
+        .transition-all-300 {
+            transition: all 0.3s ease;
+        }
+    </style>
+</head>
+<body class="bg-emerald-50/30 text-slate-800 min-h-screen flex flex-col">
+
+    <!-- الرأس (Header) -->
+    <header class="bg-gradient-to-l from-emerald-800 to-teal-700 text-white shadow-lg relative overflow-hidden">
+        <!-- زخرفة إسلامية خفيفة في الخلفية -->
+        <div class="absolute inset-0 opacity-10 bg-[radial-gradient(#fff_1px,transparent_1px)] [background-size:16px_16px]"></div>
+        
+        <div class="container mx-auto px-4 py-8 relative z-10 max-w-6xl">
+            <div class="flex flex-col md:flex-row justify-between items-center gap-6">
+                <div class="text-center md:text-right">
+                    <h1 class="text-3xl md:text-4xl font-extrabold flex items-center justify-center md:justify-start gap-3">
+                        <i class="fa-solid fa-book-quran text-amber-400"></i>
+                        <span>مُعِين الحفظ</span>
+                    </h1>
+                    <p class="text-emerald-100 mt-2 text-sm md:text-base">تطبيق تفاعلي لمساعدتك في حفظ ومراجعة سور القرآن الكريم ذات الآيات المتوسطة.</p>
+                </div>
+                
+                <!-- لوحة الإنجاز السريع -->
+                <div class="bg-white/10 backdrop-blur-md rounded-2xl p-4 w-full md:w-auto min-w-[280px] border border-white/20">
+                    <div class="flex justify-between items-center mb-2">
+                        <span class="text-emerald-200 text-xs font-bold">نسبة إنجازك الكلية</span>
+                        <span id="progress-percent" class="text-amber-300 font-bold text-lg">0%</span>
+                    </div>
+                    <!-- شريط التقدم -->
+                    <div class="w-full bg-emerald-950/40 rounded-full h-3 overflow-hidden">
+                        <div id="progress-bar" class="bg-gradient-to-r from-amber-400 to-yellow-300 h-3 rounded-full transition-all-300" style="width: 0%"></div>
+                    </div>
+                    <div class="flex justify-between text-xs text-emerald-100 mt-2">
+                        <span id="completed-count">المحفوظ: 0 سور</span>
+                        <span id="total-count">الإجمالي: 0 سورة</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- المحتوى الرئيسي -->
+    <main class="container mx-auto px-4 py-8 flex-grow max-w-6xl">
+        
+        <!-- أدوات التحكم والبحث والتصفية -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-emerald-100/50 mb-8 flex flex-col md:flex-row gap-4 justify-between items-center">
+            <!-- البحث -->
+            <div class="relative w-full md:w-72">
+                <input type="text" id="search-input" placeholder="ابحث عن سورة..." class="w-full pr-10 pl-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm">
+                <i class="fa-solid fa-magnifying-glass absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+            </div>
+            
+            <!-- أزرار التصفية -->
+            <div class="flex gap-2 w-full md:w-auto overflow-x-auto pb-1 md:pb-0">
+                <button onclick="filterSurahs('all')" id="btn-filter-all" class="px-4 py-2 rounded-xl text-xs font-bold transition-all-300 bg-emerald-700 text-white shrink-0">الكل</button>
+                <button onclick="filterSurahs('memorized')" id="btn-filter-memo" class="px-4 py-2 rounded-xl text-xs font-bold transition-all-300 bg-slate-100 text-slate-600 hover:bg-emerald-50 shrink-0">المحفوظة فقط ✨</button>
+                <button onclick="filterSurahs('not-memorized')" id="btn-filter-not" class="px-4 py-2 rounded-xl text-xs font-bold transition-all-300 bg-slate-100 text-slate-600 hover:bg-emerald-50 shrink-0">غير المحفوظة</button>
+            </div>
+
+            <!-- أزرار حفظ واستيراد التقدم محلياً دون الحاجة لقاعدة بيانات -->
+            <div class="flex gap-2 w-full md:w-auto">
+                <button onclick="exportProgress()" class="flex-1 md:flex-none px-3.5 py-2 rounded-xl border border-emerald-600 text-emerald-700 hover:bg-emerald-50 text-xs font-bold transition-all-300 flex items-center justify-center gap-1.5" title="تصدير ملف لحفظ تقدمك الحالي على جهازك">
+                    <i class="fa-solid fa-file-export"></i>
+                    <span>تصدير التقدم</span>
+                </button>
+                <button onclick="triggerImport()" class="flex-1 md:flex-none px-3.5 py-2 rounded-xl border border-amber-600 text-amber-700 hover:bg-amber-50 text-xs font-bold transition-all-300 flex items-center justify-center gap-1.5" title="استيراد ملف التقدم الذي قمت بتصديره سابقاً">
+                    <i class="fa-solid fa-file-import"></i>
+                    <span>استيراد التقدم</span>
+                </button>
+                <input type="file" id="import-file" class="hidden" accept=".json" onchange="importProgress(event)">
+            </div>
+        </div>
+
+        <!-- شبكة عرض السور -->
+        <div id="surah-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            <!-- سيتم توليد كروت السور برمجياً هنا -->
+        </div>
+
+        <!-- حالة عدم وجود نتائج للبحث أو التصفية -->
+        <div id="no-results" class="hidden text-center py-12">
+            <i class="fa-solid fa-book-open text-slate-300 text-5xl mb-3"></i>
+            <p class="text-slate-500 font-medium">لم يتم العثور على أي سورة مطابقة للبحث أو التصفية.</p>
+        </div>
+    </main>
+
+    <!-- شريط أدوات GitHub والتحميل (فوق التذييل) -->
+    <div class="bg-amber-50 border-t border-amber-200 py-6">
+        <div class="container mx-auto px-4 max-w-4xl text-center">
+            <h3 class="font-bold text-amber-900 mb-2 flex items-center justify-center gap-2">
+                <i class="fa-solid fa-code text-amber-700"></i>
+                <span>تريد رفع الموقع على GitHub Pages الخاصة بك؟</span>
+            </h3>
+            <p class="text-amber-800 text-sm mb-4">اضغط على الزر أدناه لتحميل نسخة نظيفة وجاهزة تماماً من كود هذا الموقع في ملف واحد باسم (index.html). يمكنك رفعه مباشرة على مستودع GitHub الخاص بك ليعمل فوراً ومجاناً!</p>
+            <button onclick="downloadCleanCode()" class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-6 py-3 rounded-xl shadow-md transition-all-300 inline-flex items-center gap-2">
+                <i class="fa-solid fa-download"></i>
+                <span>تحميل الكود النظيف (index.html)</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- التذييل (Footer) -->
+    <footer class="bg-slate-900 text-slate-400 py-6 text-center text-sm border-t border-slate-800">
+        <div class="container mx-auto px-4">
+            <p>مُعِين الحفظ - خادمكم المخلص في حفظ كتاب الله الكريم 📖</p>
+            <p class="text-xs text-slate-600 mt-2">تم التطوير لتسهيل الحفظ الشخصي واستضافة المواقع المجانية.</p>
+        </div>
+    </footer>
+
+    <!-- نافذة منبثقة لتأكيد وتنبيه العمليات (بديل للـ alert الممنوع) -->
+    <div id="alert-modal" class="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 hidden opacity-0 transition-opacity duration-300">
+        <div class="bg-white rounded-2xl p-6 max-w-sm w-full mx-4 shadow-xl text-center border border-emerald-100">
+            <div id="modal-icon" class="w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-4">
+                <!-- سيتم وضع الأيقونة المناسبة هنا -->
+            </div>
+            <h3 id="modal-title" class="font-bold text-lg text-slate-800 mb-2">تنبيه</h3>
+            <p id="modal-message" class="text-slate-600 text-sm mb-6"></p>
+            <button onclick="closeModal()" class="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-bold py-2 rounded-xl transition-all-300">حسنًا</button>
+        </div>
+    </div>
+
+    <!-- كود الجافا سكربت للتحكم والمنطق البرمجي للموقع -->
+    <script>
+        // مصفوفة تحتوي على السور ذات عدد الآيات المتوسط وتفاصيلها روابط التلاوات
+        const surahsData = [
+            { id: 32, name: "السجدة", verses: 30, type: "مكية", page: 415, audio: "https://server8.mp3quran.net/ahmad_al_ajmy/032.mp3" },
+            { id: 36, name: "يس", verses: 83, type: "مكية", page: 440, audio: "https://server8.mp3quran.net/ahmad_al_ajmy/036.mp3" },
+            { id: 44, name: "الدخان", verses: 59, type: "مكية", page: 496, audio: "https://server8.mp3quran.net/ahmad_al_ajmy/044.mp3" },
+            { id: 55, name: "الرحمن", verses: 78, type: "مدنية", page: 531, audio: "https://server8.mp3quran.net/ahmad_al_ajmy/055.mp3" },
+            { id: 56, name: "الواقعة", verses: 96, type: "مكية", page: 534, audio: "https://server8.mp3quran.net/ahmad_al_ajmy/056.mp3" },
+            { id: 67, name: "الملك", verses: 30, type: "مكية", page: 562, audio: "https://server8.mp3quran.net/ahmad_al_ajmy/067.mp3" },
+            { id: 68, name: "القلم", verses: 52, type: "مكية", page: 564, audio: "https://server8.mp3quran.net/ahmad_al_ajmy/068.mp3" },
+            { id: 69, name: "الحاقة", verses: 52, type: "مكية", page: 566, audio: "https://server8.mp3quran.net/ahmad_al_ajmy/069.mp3" },
+            { id: 70, name: "المعارج", verses: 44, type: "مكية", page: 568, audio: "https://server8.mp3quran.net/ahmad_al_ajmy/070.mp3" },
+            { id: 71, name: "نوح", verses: 28, type: "مكية", page: 570, audio: "https://server8.mp3quran.net/ahmad_al_ajmy/071.mp3" },
+            { id: 72, name: "الجن", verses: 28, type: "مكية", page: 572, audio: "https://server8.mp3quran.net/ahmad_al_ajmy/072.mp3" },
+            { id: 73, name: "المزمل", verses: 20, type: "مكية", page: 574, audio: "https://server8.mp3quran.net/ahmad_al_ajmy/073.mp3" },
+            { id: 74, name: "المدثر", verses: 56, type: "مكية", page: 575, audio: "https://server8.mp3quran.net/ahmad_al_ajmy/074.mp3" },
+            { id: 75, name: "القيامة", verses: 40, type: "مكية", page: 577, audio: "https://server8.mp3quran.net/ahmad_al_ajmy/075.mp3" },
+            { id: 76, name: "الإنسان", verses: 31, type: "مدنية", page: 578, audio: "https://server8.mp3quran.net/ahmad_al_ajmy/076.mp3" },
+            { id: 78, name: "النبأ", verses: 40, type: "مكية", page: 582, audio: "https://server8.mp3quran.net/ahmad_al_ajmy/078.mp3" },
+            { id: 79, name: "النازعات", verses: 46, type: "مكية", page: 583, audio: "https://server8.mp3quran.net/ahmad_al_ajmy/079.mp3" },
+            { id: 80, name: "عبس", verses: 42, type: "مكية", page: 585, audio: "https://server8.mp3quran.net/ahmad_al_ajmy/080.mp3" },
+            { id: 81, name: "التكوير", verses: 29, type: "مكية", page: 586, audio: "https://server8.mp3quran.net/ahmad_al_ajmy/081.mp3" },
+            { id: 82, name: "الانفطار", verses: 19, type: "مكية", page: 587, audio: "https://server8.mp3quran.net/ahmad_al_ajmy/082.mp3" },
+            { id: 83, name: "المطففين", verses: 36, type: "مكية", page: 587, audio: "https://server8.mp3quran.net/ahmad_al_ajmy/083.mp3" },
+            { id: 84, name: "الانشقاق", verses: 25, type: "مكية", page: 589, audio: "https://server8.mp3quran.net/ahmad_al_ajmy/084.mp3" },
+            { id: 85, name: "البروج", verses: 22, type: "مكية", page: 590, audio: "https://server8.mp3quran.net/ahmad_al_ajmy/085.mp3" },
+            { id: 86, name: "الطارق", verses: 17, type: "مكية", page: 591, audio: "https://server8.mp3quran.net/ahmad_al_ajmy/086.mp3" },
+            { id: 87, name: "الأعلى", verses: 19, type: "مكية", page: 591, audio: "https://server8.mp3quran.net/ahmad_al_ajmy/087.mp3" },
+            { id: 88, name: "الغاشية", verses: 26, type: "مكية", page: 592, audio: "https://server8.mp3quran.net/ahmad_al_ajmy/088.mp3" },
+            { id: 89, name: "الفجر", verses: 30, type: "مكية", page: 593, audio: "https://server8.mp3quran.net/ahmad_al_ajmy/089.mp3" },
+            { id: 90, name: "البلد", verses: 20, type: "مكية", page: 594, audio: "https://server8.mp3quran.net/ahmad_al_ajmy/090.mp3" }
+        ];
+
+        // مصفوفة لتخزين معرفات السور التي تم حفظها من قبل المستخدم (تبقى في الذاكرة الحالية للموقع)
+        let memorizedSurahIds = [];
+        let currentFilter = 'all';
+        let searchQuery = '';
+        let currentlyPlayingAudio = null;
+
+        // عند تحميل الصفحة، نقوم بإنشاء كروت السور وحساب الإحصائيات
+        window.onload = function() {
+            renderSurahs();
+            updateProgress();
+
+            // الاستماع لحقل البحث لإجراء فلترة فورية عند الكتابة
+            document.getElementById('search-input').addEventListener('input', function(e) {
+                searchQuery = e.target.value.trim();
+                renderSurahs();
+            });
+        };
+
+        // دالة إنشاء كروت السور وعرضها في الصفحة بناء على البحث والتصفية الحالية
+        function renderSurahs() {
+            const grid = document.getElementById('surah-grid');
+            grid.innerHTML = '';
+            let visibleCount = 0;
+
+            surahsData.forEach(surah => {
+                const isMemorized = memorizedSurahIds.includes(surah.id);
+                const matchesSearch = surah.name.includes(searchQuery);
+                
+                let matchesFilter = true;
+                if (currentFilter === 'memorized') {
+                    matchesFilter = isMemorized;
+                } else if (currentFilter === 'not-memorized') {
+                    matchesFilter = !isMemorized;
+                }
+
+                if (matchesSearch && matchesFilter) {
+                    visibleCount++;
+                    const card = document.createElement('div');
+                    card.className = `bg-white rounded-2xl p-5 shadow-sm border transition-all-300 flex flex-col justify-between ${isMemorized ? 'border-emerald-500 bg-emerald-50/10 shadow-emerald-100/50' : 'border-slate-100 hover:border-emerald-200 hover:shadow-md'}`;
+                    
+                    card.innerHTML = `
+                        <div>
+                            <!-- رأس كرت السورة -->
+                            <div class="flex justify-between items-start mb-4">
+                                <span class="bg-slate-100 text-slate-600 text-xs font-bold px-2.5 py-1 rounded-lg">رقم السورة: ${surah.id}</span>
+                                <span class="${surah.type === 'مكية' ? 'bg-amber-100 text-amber-800' : 'bg-blue-100 text-blue-800'} text-xs font-bold px-2.5 py-1 rounded-lg">${surah.type}</span>
+                            </div>
+                            
+                            <!-- اسم السورة ومعلومات الآيات -->
+                            <div class="mb-5 text-right">
+                                <h3 class="quran-font text-2xl font-bold text-slate-800 mb-1">سورة ${surah.name}</h3>
+                                <p class="text-xs text-slate-500">عدد الآيات: ${surah.verses} آية | بداية الصفحة: ${surah.page}</p>
+                            </div>
+                        </div>
+
+                        <!-- أزرار التحكم في السورة -->
+                        <div class="space-y-3 pt-3 border-t border-slate-50">
+                            <!-- زر الاستماع للتلاوة (بصوت القارئ أحمد العجمي) -->
+                            <button onclick="toggleAudio(${surah.id}, '${surah.audio}', this)" class="w-full py-2 px-3 rounded-xl bg-slate-50 hover:bg-emerald-50 text-slate-600 hover:text-emerald-700 text-xs font-semibold flex items-center justify-center gap-2 transition-all-300">
+                                <i class="fa-solid fa-play"></i>
+                                <span>استماع للتلاوة</span>
+                            </button>
+
+                            <!-- زر تم الحفظ (الصح) -->
+                            <button onclick="toggleMemorize(${surah.id})" class="w-full py-2.5 px-4 rounded-xl font-bold text-xs flex items-center justify-center gap-2 transition-all-300 ${isMemorized ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'}">
+                                <i class="${isMemorized ? 'fa-solid fa-circle-check text-base text-amber-300' : 'fa-regular fa-circle'} text-base"></i>
+                                <span>${isMemorized ? 'تم حفظها بنجاح 🎉' : 'أصمها (تم الحفظ)'}</span>
+                            </button>
+                        </div>
+                    `;
+                    grid.appendChild(card);
+                }
+            });
+
+            // إظهار رسالة عند عدم وجود نتائج تطابق البحث
+            const noResultsElement = document.getElementById('no-results');
+            if (visibleCount === 0) {
+                noResultsElement.classList.remove('hidden');
+            } else {
+                noResultsElement.classList.add('hidden');
+            }
+        }
+
+        // دالة تبديل حالة الحفظ للسورة (حفظ / إلغاء حفظ)
+        function toggleMemorize(id) {
+            const index = memorizedSurahIds.indexOf(id);
+            if (index === -1) {
+                memorizedSurahIds.push(id);
+            } else {
+                memorizedSurahIds.splice(index, 1);
+            }
+            updateProgress();
+            renderSurahs();
+        }
+
+        // دالة لتحديث شريط الإنجاز والإحصائيات العامة
+        function updateProgress() {
+            const total = surahsData.length;
+            const memorizedCount = memorizedSurahIds.length;
+            const percentage = total > 0 ? Math.round((memorizedCount / total) * 100) : 0;
+
+            document.getElementById('progress-percent').innerText = `${percentage}%`;
+            document.getElementById('progress-bar').style.width = `${percentage}%`;
+            document.getElementById('completed-count').innerText = `المحفوظ: ${memorizedCount} سور`;
+            document.getElementById('total-count').innerText = `الإجمالي: ${total} سورة`;
+        }
+
+        // دالة تشغيل وإيقاف صوت تلاوة السورة
+        function toggleAudio(id, audioUrl, buttonElement) {
+            // إذا كان هناك صوت يعمل حالياً، نقوم بإيقافه
+            if (currentlyPlayingAudio) {
+                currentlyPlayingAudio.pause();
+                
+                // إعادة شكل الأزرار السابقة إلى "استماع"
+                const allAudioButtons = document.querySelectorAll('#surah-grid button');
+                allAudioButtons.forEach(btn => {
+                    if (btn.innerText.includes('إيقاف') || btn.innerText.includes('جاري')) {
+                        btn.innerHTML = `<i class="fa-solid fa-play"></i><span>استماع للتلاوة</span>`;
+                        btn.className = "w-full py-2 px-3 rounded-xl bg-slate-50 hover:bg-emerald-50 text-slate-600 hover:text-emerald-700 text-xs font-semibold flex items-center justify-center gap-2 transition-all-300";
+                    }
+                });
+
+                if (currentlyPlayingAudio.dataset.surahId == id) {
+                    currentlyPlayingAudio = null;
+                    return; // تم الإيقاف بنجاح وانتهينا
+                }
+            }
+
+            // تشغيل الصوت الجديد
+            const audio = new Audio(audioUrl);
+            audio.dataset.surahId = id;
+            currentlyPlayingAudio = audio;
+            
+            buttonElement.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><span>جاري التحميل...</span>`;
+            
+            audio.addEventListener('canplaythrough', () => {
+                if (currentlyPlayingAudio === audio) {
+                    buttonElement.innerHTML = `<i class="fa-solid fa-pause text-amber-500"></i><span class="text-amber-700">إيقاف التلاوة</span>`;
+                    buttonElement.className = "w-full py-2 px-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-700 text-xs font-semibold flex items-center justify-center gap-2 transition-all-300 animate-pulse";
+                    audio.play();
+                }
+            });
+
+            audio.addEventListener('ended', () => {
+                buttonElement.innerHTML = `<i class="fa-solid fa-play"></i><span>استماع للتلاوة</span>`;
+                buttonElement.className = "w-full py-2 px-3 rounded-xl bg-slate-50 hover:bg-emerald-50 text-slate-600 hover:text-emerald-700 text-xs font-semibold flex items-center justify-center gap-2 transition-all-300";
+                currentlyPlayingAudio = null;
+            });
+
+            audio.addEventListener('error', () => {
+                showModal('فشل تحميل الصوت', 'عذراً، تعذر الاتصال بخادم الصوت لتشغيل التلاوة. يرجى التحقق من اتصال الإنترنت.', false);
+                buttonElement.innerHTML = `<i class="fa-solid fa-play"></i><span>استماع للتلاوة</span>`;
+                buttonElement.className = "w-full py-2 px-3 rounded-xl bg-slate-50 hover:bg-emerald-50 text-slate-600 hover:text-emerald-700 text-xs font-semibold flex items-center justify-center gap-2 transition-all-300";
+                currentlyPlayingAudio = null;
+            });
+        }
+
+        // دالة الفلترة (الكل، المحفوظة، غير المحفوظة)
+        function filterSurahs(type) {
+            currentFilter = type;
+            
+            // تحديث تصميم الأزرار النشطة والغير نشطة
+            const btnAll = document.getElementById('btn-filter-all');
+            const btnMemo = document.getElementById('btn-filter-memo');
+            const btnNot = document.getElementById('btn-filter-not');
+
+            // تصفير الأشكال أولاً
+            [btnAll, btnMemo, btnNot].forEach(btn => {
+                btn.className = "px-4 py-2 rounded-xl text-xs font-bold transition-all-300 bg-slate-100 text-slate-600 hover:bg-emerald-50 shrink-0";
+            });
+
+            // تعيين الشكل النشط للزر المختار
+            if (type === 'all') {
+                btnAll.className = "px-4 py-2 rounded-xl text-xs font-bold transition-all-300 bg-emerald-700 text-white shrink-0";
+            } else if (type === 'memorized') {
+                btnMemo.className = "px-4 py-2 rounded-xl text-xs font-bold transition-all-300 bg-emerald-700 text-white shrink-0";
+            } else if (type === 'not-memorized') {
+                btnNot.className = "px-4 py-2 rounded-xl text-xs font-bold transition-all-300 bg-emerald-700 text-white shrink-0";
+            }
+
+            renderSurahs();
+        }
+
+        // دالة تصدير ملف يحتوي على قائمة معرفات السور المحفوظة لتحميلها كملف احتياطي
+        function exportProgress() {
+            if (memorizedSurahIds.length === 0) {
+                showModal('لا يوجد تقدم لتصديره', 'قم بتحديد بعض السور كـ "تم الحفظ" أولاً حتى تتمكن من تصدير ملف تقدمك.', false);
+                return;
+            }
+
+            const progressData = {
+                memorizedIds: memorizedSurahIds,
+                exportedAt: new Date().toISOString()
+            };
+
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(progressData));
+            const downloadAnchor = document.createElement('a');
+            downloadAnchor.setAttribute("href", dataStr);
+            downloadAnchor.setAttribute("download", "quran_memorization_progress.json");
+            document.body.appendChild(downloadAnchor);
+            downloadAnchor.click();
+            downloadAnchor.remove();
+
+            showModal('تم تصدير ملف الحفظ بنجاح', 'تم تحميل ملف التقدم على جهازك. يمكنك استخدام زر "استيراد التقدم" لاحقاً لاستعادة حفظك على أي متصفح آخر.', true);
+        }
+
+        // دالة استيراد ملف الحفظ الاحتياطي المرفوع من جهاز المستخدم
+        function triggerImport() {
+            document.getElementById('import-file').click();
+        }
+
+        function importProgress(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const parsedData = JSON.parse(e.target.result);
+                    if (parsedData && Array.isArray(parsedData.memorizedIds)) {
+                        memorizedSurahIds = parsedData.memorizedIds;
+                        updateProgress();
+                        renderSurahs();
+                        showModal('تم استيراد التقدم بنجاح', `تم تحميل بيانات الحفظ بنجاح! السور المحفوظة الآن: ${memorizedSurahIds.length} سورة.`, true);
+                    } else {
+                        showModal('ملف غير صالح', 'الملف الذي قمت برَفعه لا يحتوي على بيانات حفظ صحيحة.', false);
+                    }
+                } catch (err) {
+                    showModal('خطأ في قراءة الملف', 'حدث خطأ أثناء قراءة ملف الحفظ، تأكد من رفع الملف الصحيح.', false);
+                }
+            };
+            reader.readAsText(file);
+            // تصفير قيمة المدخل لتمكين رفع نفس الملف مرة أخرى إذا تطلب الأمر
+            event.target.value = '';
+        }
+
+        // دالة "حفظ الكود النظيف" لتحميل كامل بنية ومحتوى هذا التطبيق كملف HTML مستقل لتشغيله في GitHub Pages
+        function downloadCleanCode() {
+            // نأخذ كامل كود الصفحة الحالية
+            const fullHTMLCode = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+            const blob = new Blob([fullHTMLCode], { type: 'text/html' });
+            const downloadAnchor = document.createElement('a');
+            downloadAnchor.href = URL.createObjectURL(blob);
+            downloadAnchor.download = 'index.html';
+            document.body.appendChild(downloadAnchor);
+            downloadAnchor.click();
+            document.body.removeChild(downloadAnchor);
+
+            showModal('تم تحميل كود موقعك النظيف!', 'تم تحميل ملف index.html بنجاح. الآن يمكنك رفعه إلى مستودع GitHub الخاص بك وتفعيل ميزة GitHub Pages ليعمل موقعك فوراً على الإنترنت!', true);
+        }
+
+        // دالة إظهار النافذة المنبثقة بديلة للـ alert التقليدي لجمالية المظهر وثبات العمل في الإطارات المدمجة
+        function showModal(title, message, isSuccess = true) {
+            const modal = document.getElementById('alert-modal');
+            const modalIcon = document.getElementById('modal-icon');
+            
+            document.getElementById('modal-title').innerText = title;
+            document.getElementById('modal-message').innerText = message;
+
+            if (isSuccess) {
+                modalIcon.className = "w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-4 bg-emerald-100 text-emerald-600";
+                modalIcon.innerHTML = `<i class="fa-solid fa-circle-check text-2xl"></i>`;
+            } else {
+                modalIcon.className = "w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-4 bg-rose-100 text-rose-600";
+                modalIcon.innerHTML = `<i class="fa-solid fa-triangle-exclamation text-2xl"></i>`;
+            }
+
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                modal.classList.add('opacity-100');
+            }, 10);
+        }
+
+        // دالة إغلاق النافذة المنبثقة
+        function closeModal() {
+            const modal = document.getElementById('alert-modal');
+            modal.classList.remove('opacity-100');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 300);
+        }
+    </script>
+</body>
+</html>
+
+```
